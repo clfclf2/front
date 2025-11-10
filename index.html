@@ -138,306 +138,435 @@
     </footer>
 
     <!-- ✅ 스크립트 -->
-    <script>
-      (function ($) {
-        const apiKey = "DEMO-API-KEY";
-        const API_URL =
-          "https://api.thecatapi.com/v1/images/search?limit=8&has_breeds=true";
+    <!DOCTYPE html>
+    <html lang="ko">
+      <head>
+        <meta charset="UTF-8" />
+        <title>CatPick 🐾 랜덤 고양이 보기</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="catpick_random.css" />
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
 
-        const $gallery = $("#gallery"),
-          $status = $("#status"),
-          $msg = $("#messageArea");
-        const $lightbox = $("#lightbox"),
-          $modalImg = $lightbox.find("img"),
-          $modalInfo = $lightbox.find(".info"),
-          $modalFavBtn = $("#modalFavBtn");
-
-        // --------- 다국어 리소스 ---------
-        let lang = "ko"; // 'ko' | 'en'
-        const i18n = {
-          ko: {
-            nav_adopt: "입양정보",
-            nav_list: "고양이 목록",
-            nav_apply: "분양신청",
-            nav_comm: "커뮤니티",
-            nav_random: "랜덤 고양이",
-            nav_mypage: "마이페이지",
-            nav_admin: "관리자",
-            title: "🐾 랜덤 고양이 보기",
-            btn_reload: "새 고양이 불러오기",
-            tab_all: "전체",
-            tab_fav: "즐겨찾기",
-            all_breeds: "모든 품종",
-            placeholder_search: "품종 이름 검색 (예: Maine Coon)",
-            btn_search: "검색",
-            btn_reset: "초기화",
-            status_ready: "준비됨",
-            status_loading: "불러오는 중...",
-            status_loaded: (n) => `${n}마리 로드됨`,
-            status_error: "오류",
-            msg_load_fail: "불러오기 실패",
-            card_breed: "품종",
-            card_origin: "원산지",
-            card_temp: "성격",
-            card_life: "수명",
-            years: "년",
-            fav_added: "즐겨찾기에 추가되었습니다.",
-            fav_removed: "즐겨찾기에서 제거되었습니다.",
-            fav_toggle_add: "즐겨찾기 추가",
-            fav_toggle_remove: "즐겨찾기 해제",
-            ft_1: "“모든 고양이에게 따뜻한 집이 필요합니다.”",
-            ft_2: "캣픽은 당신의 반려묘와 새로운 인연을 응원합니다.",
-            ft_links: "이용약관 | 개인정보처리방침 | 커뮤니티 | 입양정보",
-            ft_company: "상호명 : 캣픽(CatPick) | 이메일 : help@catpick.com",
-            ft_addr: "서울특별시 마포구 양화로 123, 2층",
-            ft_copy: "© 2025 CatPick. All rights reserved.",
-          },
-          en: {
-            nav_adopt: "Adoption",
-            nav_list: "Cat List",
-            nav_apply: "Apply",
-            nav_comm: "Community",
-            nav_random: "Random Cats",
-            nav_mypage: "My Page",
-            nav_admin: "Admin",
-            title: "🐾 Random Cat Viewer",
-            btn_reload: "Load New Cats",
-            tab_all: "All",
-            tab_fav: "Favorites",
-            all_breeds: "All Breeds",
-            placeholder_search: "Search breed name (e.g., Maine Coon)",
-            btn_search: "Search",
-            btn_reset: "Reset",
-            status_ready: "Ready",
-            status_loading: "Loading...",
-            status_loaded: (n) => `Loaded ${n} cats`,
-            status_error: "Error",
-            msg_load_fail: "Failed to load",
-            card_breed: "Breed",
-            card_origin: "Origin",
-            card_temp: "Temperament",
-            card_life: "Life Span",
-            years: "years",
-            fav_added: "Added to favorites.",
-            fav_removed: "Removed from favorites.",
-            fav_toggle_add: "Add to Favorites",
-            fav_toggle_remove: "Remove Favorite",
-            ft_1: "“Every cat deserves a warm home.”",
-            ft_2: "CatPick supports your new bond with a companion cat.",
-            ft_links: "Terms | Privacy | Community | Adoption",
-            ft_company: "Company: CatPick | Email: help@catpick.com",
-            ft_addr: "2F, 123 Yanghwa-ro, Mapo-gu, Seoul",
-            ft_copy: "© 2025 CatPick. All rights reserved.",
-          },
-        };
-
-        function t(key) {
-          const dict = i18n[lang];
-          const val = dict[key];
-          return typeof val === "function" ? val : () => val;
-        }
-
-        function applyI18n() {
-          $("[data-i18n]").each(function () {
-            const k = $(this).data("i18n");
-            $(this).text(t(k)());
-          });
-          $("[data-i18n-placeholder]").each(function () {
-            const k = $(this).data("i18n-placeholder");
-            $(this).attr("placeholder", t(k)());
-          });
-          $status.text(t("status_ready")());
-        }
-
-        // --------- 즐겨찾기 저장소 ---------
-        const LS_KEY = "catFavorites";
-        function getFavs() {
-          try {
-            return JSON.parse(localStorage.getItem(LS_KEY) || "[]");
-          } catch {
-            return [];
+        <!-- 즐겨찾기 버튼만 살짝 스타일 -->
+        <style>
+          .cat-card {
+            position: relative;
           }
-        }
-        function setFavs(arr) {
-          localStorage.setItem(LS_KEY, JSON.stringify(arr));
-        }
-        function isFav(url) {
-          return getFavs().some((f) => f.url === url);
-        }
+          .fav-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            border: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #ff6f61;
+            color: #fff;
+            cursor: pointer;
+            font-weight: bold;
+          }
+          .fav-btn.on {
+            background: #ffc107;
+            color: #603;
+          }
+          .status {
+            min-width: 160px;
+            color: #666;
+          }
+          .message {
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            color: #a33;
+          }
+        </style>
+      </head>
+      <body>
+        <!-- ✅ 헤더 -->
+        <header class="main-header">
+          <div class="header-container">
+            <div class="logo-area">
+              <a href=""
+                ><img
+                  src="https://media.istockphoto.com/id/662195090/ko/%EB%B2%A1%ED%84%B0/%EC%B5%9C%EC%86%8C%ED%95%9C%EC%9D%98-%EA%B3%A0%EC%96%91%EC%9D%B4-%EB%A1%9C%EA%B3%A0.jpg?s=170667a&w=0&k=20&c=guNgoaoII5n9Y5yfzkHaWWSR9rivdI4qS9Pcfz-o2E8="
+                  alt="CatPick 로고"
+                  class="logo-img"
+              /></a>
+              <span>CATPICK</span>
+            </div>
+            <nav class="nav-menu">
+              <a href="#" data-i18n="nav_adopt">입양정보</a>
+              <a href="#" data-i18n="nav_list">고양이 목록</a>
+              <a href="#" data-i18n="nav_apply">분양신청</a>
+              <a href="#" data-i18n="nav_comm">커뮤니티</a>
+              <a href="#" data-i18n="nav_random">랜덤 고양이</a>
+              <a href="#" data-i18n="nav_mypage">마이페이지</a>
+              <a href="#" data-i18n="nav_admin">관리자</a>
+            </nav>
+          </div>
+        </header>
 
-        // --------- 상태 ---------
-        let currentTab = "all"; // 'all' | 'fav'
-        let lastLoaded = []; // 최근 API 로드 데이터(카드 렌더용)
-        let modalCurrent = null; // 모달에서 보고 있는 고양이
+        <!-- ✅ 랜덤 고양이 메인 -->
+        <main class="random-cat-wrap">
+          <section class="random-cat-section">
+            <h1 class="random-title" data-i18n="title">🐾 랜덤 고양이 보기</h1>
 
-        function setStatus(text) {
-          $status.text(text);
-        }
-        function showMessage(text) {
-          $msg.html('<div class="message">' + text + "</div>");
-          setTimeout(() => {
-            $msg.empty();
-          }, 2000);
-        }
+            <div class="random-controls">
+              <div id="status" class="status">준비됨</div>
+              <button id="reloadBtn" class="btn" data-i18n="btn_reload">
+                새 고양이 불러오기
+              </button>
+              <button id="langToggle" class="btn">EN / 한글</button>
+              <button id="tabAll" class="btn" data-i18n="tab_all">전체</button>
+              <button id="tabFav" class="btn" data-i18n="tab_fav">
+                즐겨찾기
+              </button>
+              <select id="breedSelect" class="select">
+                <option value="" data-i18n="all_breeds">모든 품종</option>
+              </select>
+            </div>
 
-        // --------- 렌더링 ---------
-        function renderCats(cats) {
-          $gallery.empty();
-          cats.forEach((cat) => {
-            const breed = cat.breeds && cat.breeds[0];
-            const name = breed
-              ? breed.name
-              : lang === "ko"
-              ? "랜덤 고양이"
-              : "Random Cat";
-            const origin = breed ? breed.origin : "-";
-            const temp = breed ? breed.temperament : "-";
-            const life = breed ? breed.life_span : "-";
+            <div class="random-search">
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="품종 이름 검색 (예: Maine Coon)"
+                data-i18n-placeholder="placeholder_search"
+              />
+              <button id="searchBtn" class="btn dark" data-i18n="btn_search">
+                검색
+              </button>
+              <button
+                id="resetSearchBtn"
+                class="btn gray"
+                data-i18n="btn_reset"
+              >
+                초기화
+              </button>
+            </div>
 
-            const $card = $(`
-              <article class="cat-card">
-                <img src="${cat.url}" alt="${name}">
-                <button class="fav-btn ${
-                  isFav(cat.url) ? "on" : ""
-                }" title="favorite">${isFav(cat.url) ? "★" : "☆"}</button>
-                <div class="cat-info">
-                  <strong>${t("card_breed")()}:</strong> ${name}<br>
-                  <strong>${t("card_origin")()}:</strong> ${origin}<br>
-                  <strong>${t("card_temp")()}:</strong> ${temp}<br>
-                  <strong>${t("card_life")()}:</strong> ${life} ${t("years")()}
-                </div>
-              </article>
-            `);
+            <div id="gallery" class="gallery"></div>
+            <div id="messageArea"></div>
+          </section>
+        </main>
 
-            // 카드 클릭 -> 모달
-            $card.on("click", (e) => {
-              if ($(e.target).hasClass("fav-btn")) return; // 즐겨찾기 버튼은 별도 처리
-              openModal({ url: cat.url, name, origin, temp, life });
-            });
+        <!-- ✅ 모달 -->
+        <div id="lightbox" class="modal-overlay">
+          <div class="modal">
+            <button class="close-btn">&times;</button>
+            <img src="" alt="고양이 이미지" />
+            <div class="info"></div>
+            <div style="margin-top: 10px">
+              <button id="modalFavBtn" class="btn" data-i18n="fav_toggle">
+                즐겨찾기 추가
+              </button>
+            </div>
+          </div>
+        </div>
 
-            // 카드 내 즐겨찾기 토글
-            $card.find(".fav-btn").on("click", (e) => {
-              e.stopPropagation();
-              toggleFavorite(
-                { url: cat.url, name, origin, temp, life },
-                e.currentTarget
+        <!-- ✅ 푸터 -->
+        <footer class="footer">
+          <p data-i18n="ft_1">“모든 고양이에게 따뜻한 집이 필요합니다.”</p>
+          <p data-i18n="ft_2">
+            캣픽은 당신의 반려묘와 새로운 인연을 응원합니다.
+          </p>
+          <p class="mt-2" data-i18n="ft_links">
+            이용약관 | 개인정보처리방침 | 커뮤니티 | 입양정보
+          </p>
+          <p class="mt-1" data-i18n="ft_company">
+            상호명 : 캣픽(CatPick) | 이메일 : help@catpick.com
+          </p>
+          <p class="mt-1" data-i18n="ft_addr">
+            서울특별시 마포구 양화로 123, 2층
+          </p>
+          <p class="mt-1 text-xs" data-i18n="ft_copy">
+            © 2025 CatPick. All rights reserved.
+          </p>
+        </footer>
+
+        <!-- ✅ 스크립트 -->
+        <script>
+          (function ($) {
+            const apiKey = "DEMO-API-KEY";
+            const BASE_URL = "https://api.thecatapi.com/v1";
+            const $gallery = $("#gallery"),
+              $status = $("#status"),
+              $msg = $("#messageArea"),
+              $breedSelect = $("#breedSelect"),
+              $searchInput = $("#searchInput"),
+              $lightbox = $("#lightbox"),
+              $modalImg = $lightbox.find("img"),
+              $modalInfo = $lightbox.find(".info"),
+              $modalFavBtn = $("#modalFavBtn");
+
+            let lang = "ko";
+            let currentTab = "all";
+            let breedsList = [];
+            let lastLoaded = [];
+            let modalCurrent = null;
+
+            // ---- 다국어 리소스 ----
+            const i18n = {
+              ko: {
+                card_breed: "품종",
+                card_origin: "원산지",
+                card_temp: "성격",
+                card_life: "수명",
+                years: "년",
+                status_ready: "준비됨",
+                status_loading: "불러오는 중...",
+                status_loaded: (n) => `${n}마리 로드됨`,
+                status_error: "오류",
+                msg_load_fail: "불러오기 실패",
+                msg_noresult: "검색 결과가 없습니다.",
+                fav_added: "즐겨찾기에 추가되었습니다.",
+                fav_removed: "즐겨찾기에서 제거되었습니다.",
+                btn_addfav: "즐겨찾기 추가",
+                btn_removefav: "즐겨찾기 해제",
+              },
+              en: {
+                card_breed: "Breed",
+                card_origin: "Origin",
+                card_temp: "Temperament",
+                card_life: "Life Span",
+                years: "years",
+                status_ready: "Ready",
+                status_loading: "Loading...",
+                status_loaded: (n) => `Loaded ${n} cats`,
+                status_error: "Error",
+                msg_load_fail: "Failed to load.",
+                msg_noresult: "No results found.",
+                fav_added: "Added to favorites.",
+                fav_removed: "Removed from favorites.",
+                btn_addfav: "Add Favorite",
+                btn_removefav: "Remove Favorite",
+              },
+            };
+            const t = (k, arg) =>
+              typeof i18n[lang][k] === "function"
+                ? i18n[lang][k](arg)
+                : i18n[lang][k] || k;
+
+            // ---- 로컬스토리지 즐겨찾기 ----
+            const LS_KEY = "catFavorites";
+            const getFavs = () =>
+              JSON.parse(localStorage.getItem(LS_KEY) || "[]");
+            const setFavs = (arr) =>
+              localStorage.setItem(LS_KEY, JSON.stringify(arr));
+            const isFav = (url) => getFavs().some((f) => f.url === url);
+
+            function setStatus(text) {
+              $status.text(text);
+            }
+            function showMessage(msg) {
+              $msg.html(`<div class="message">${msg}</div>`);
+              setTimeout(() => $msg.empty(), 2000);
+            }
+
+            // ---- 카드 렌더링 ----
+            function renderCats(cats) {
+              $gallery.empty();
+              if (!cats.length) {
+                showMessage(t("msg_noresult"));
+                setStatus(t("status_loaded")(0));
+                return;
+              }
+              cats.forEach((cat) => {
+                const breed = cat.breeds && cat.breeds[0];
+                const name = breed
+                  ? breed.name
+                  : lang === "ko"
+                  ? "랜덤 고양이"
+                  : "Random Cat";
+                const origin = breed ? breed.origin : "-";
+                const temp = breed ? breed.temperament : "-";
+                const life = breed ? breed.life_span : "-";
+
+                const $card = $(`
+        <article class="cat-card">
+          <img src="${cat.url}" alt="${name}">
+          <button class="fav-btn ${isFav(cat.url) ? "on" : ""}">
+            ${isFav(cat.url) ? "★" : "☆"}
+          </button>
+          <div class="cat-info">
+            <strong>${t("card_breed")}:</strong> ${name}<br>
+            <strong>${t("card_origin")}:</strong> ${origin}<br>
+            <strong>${t("card_temp")}:</strong> ${temp}<br>
+            <strong>${t("card_life")}:</strong> ${life} ${t("years")}
+          </div>
+        </article>`);
+
+                $card.find(".fav-btn").on("click", (e) => {
+                  e.stopPropagation();
+                  toggleFavorite(
+                    { url: cat.url, name, origin, temp, life },
+                    e.target
+                  );
+                });
+                $card.on("click", (e) => {
+                  if ($(e.target).hasClass("fav-btn")) return;
+                  openModal({ url: cat.url, name, origin, temp, life });
+                });
+                $gallery.append($card);
+              });
+              setStatus(t("status_loaded")(cats.length));
+            }
+
+            // ---- 모달 ----
+            function openModal(data) {
+              modalCurrent = data;
+              $modalImg.attr("src", data.url);
+              $modalInfo.html(
+                `<p><b>${t("card_breed")}:</b> ${data.name}</p>
+       <p><b>${t("card_origin")}:</b> ${data.origin}</p>
+       <p><b>${t("card_temp")}:</b> ${data.temp}</p>
+       <p><b>${t("card_life")}:</b> ${data.life} ${t("years")}</p>`
               );
+              $modalFavBtn.text(
+                isFav(data.url) ? t("btn_removefav") : t("btn_addfav")
+              );
+              $lightbox.fadeIn(200);
+            }
+
+            $(".close-btn, .modal-overlay").on("click", function (e) {
+              if (e.target !== this && !$(e.target).hasClass("close-btn"))
+                return;
+              $lightbox.fadeOut(150);
             });
 
-            $gallery.append($card);
-          });
-
-          setStatus(t("status_loaded")(cats.length));
-        }
-
-        function openModal(data) {
-          modalCurrent = data;
-          $modalImg.attr("src", data.url);
-          $modalInfo.html(
-            `<p><b>${t("card_breed")()}:</b> ${data.name}</p>
-             <p><b>${t("card_origin")()}:</b> ${data.origin}</p>
-             <p><b>${t("card_temp")()}:</b> ${data.temp}</p>
-             <p><b>${t("card_life")()}:</b> ${data.life} ${t("years")()}</p>`
-          );
-          // 모달 내 버튼 텍스트 적용
-          $modalFavBtn.text(
-            isFav(data.url) ? t("fav_toggle_remove")() : t("fav_toggle_add")()
-          );
-          $lightbox.fadeIn(200);
-        }
-
-        $(".close-btn, .modal-overlay").on("click", function (e) {
-          if (e.target !== this && !$(e.target).hasClass("close-btn")) return;
-          $lightbox.fadeOut(150);
-        });
-
-        // 모달 내 즐겨찾기 토글
-        $modalFavBtn.on("click", () => {
-          if (!modalCurrent) return;
-          toggleFavorite(modalCurrent, null);
-          $modalFavBtn.text(
-            isFav(modalCurrent.url)
-              ? t("fav_toggle_remove")()
-              : t("fav_toggle_add")()
-          );
-          // 현재 탭이 즐겨찾기면 재렌더
-          if (currentTab === "fav") renderCats(getFavs());
-        });
-
-        function toggleFavorite(item, btnEl) {
-          const favs = getFavs();
-          const idx = favs.findIndex((f) => f.url === item.url);
-          if (idx > -1) {
-            favs.splice(idx, 1);
-            setFavs(favs);
-            if (btnEl) {
-              $(btnEl).removeClass("on").text("☆");
-            }
-            showMessage(t("fav_removed")());
-          } else {
-            favs.push(item);
-            setFavs(favs);
-            if (btnEl) {
-              $(btnEl).addClass("on").text("★");
-            }
-            showMessage(t("fav_added")());
-          }
-        }
-
-        // --------- 데이터 로드 ---------
-        async function loadCats() {
-          if (currentTab === "fav") {
-            renderCats(getFavs());
-            return;
-          }
-          try {
-            setStatus(t("status_loading")());
-            const res = await $.ajax({
-              url: API_URL,
-              headers: { "x-api-key": apiKey },
+            $modalFavBtn.on("click", () => {
+              if (!modalCurrent) return;
+              toggleFavorite(modalCurrent);
+              $modalFavBtn.text(
+                isFav(modalCurrent.url) ? t("btn_removefav") : t("btn_addfav")
+              );
+              if (currentTab === "fav") renderCats(getFavs());
             });
-            lastLoaded = res;
-            renderCats(res);
-          } catch (e) {
-            showMessage(t("msg_load_fail")());
-            setStatus(t("status_error")());
-          }
-        }
 
-        // --------- 이벤트 ---------
-        $("#reloadBtn").on("click", loadCats);
+            // ---- 즐겨찾기 토글 ----
+            function toggleFavorite(cat, btn) {
+              const favs = getFavs();
+              const idx = favs.findIndex((f) => f.url === cat.url);
+              if (idx > -1) {
+                favs.splice(idx, 1);
+                showMessage(t("fav_removed"));
+                if (btn) $(btn).removeClass("on").text("☆");
+              } else {
+                favs.push(cat);
+                showMessage(t("fav_added"));
+                if (btn) $(btn).addClass("on").text("★");
+              }
+              setFavs(favs);
+            }
 
-        $("#tabAll").on("click", () => {
-          currentTab = "all";
-          loadCats();
-        });
+            // ---- 품종 목록 불러오기 ----
+            async function loadBreeds() {
+              try {
+                const res = await $.ajax({
+                  url: `${BASE_URL}/breeds`,
+                  headers: { "x-api-key": apiKey },
+                });
+                breedsList = res;
+                $breedSelect
+                  .empty()
+                  .append(`<option value="">모든 품종</option>`);
+                res.forEach((b) =>
+                  $breedSelect.append(
+                    `<option value="${b.id}">${b.name}</option>`
+                  )
+                );
+              } catch (e) {
+                console.error(e);
+                showMessage("품종 목록 로드 실패");
+              }
+            }
 
-        $("#tabFav").on("click", () => {
-          currentTab = "fav";
-          renderCats(getFavs());
-        });
+            // ---- 고양이 로드 ----
+            async function loadCats(breedId = "") {
+              if (currentTab === "fav") return renderCats(getFavs());
+              try {
+                setStatus(t("status_loading"));
+                let url = `${BASE_URL}/images/search?limit=8&has_breeds=true`;
+                if (breedId)
+                  url = `${BASE_URL}/images/search?limit=8&breed_ids=${breedId}`;
+                const res = await $.ajax({
+                  url,
+                  headers: { "x-api-key": apiKey },
+                });
+                lastLoaded = res;
+                renderCats(res);
+              } catch (e) {
+                showMessage(t("msg_load_fail"));
+                setStatus(t("status_error"));
+              }
+            }
 
-        $("#langToggle").on("click", () => {
-          lang = lang === "ko" ? "en" : "ko";
-          applyI18n();
-          // 이미 로드된 카드의 라벨만 재렌더 (데이터는 그대로)
-          if (currentTab === "fav") {
-            renderCats(getFavs());
-          } else {
-            // lastLoaded가 있으면 그것으로 즉시 재렌더, 없으면 로드
-            if (lastLoaded.length) renderCats(lastLoaded);
-            else loadCats();
-          }
-        });
+            // ---- 검색 ----
+            async function searchCats() {
+              const keyword = $searchInput.val().trim();
+              if (!keyword) {
+                showMessage("검색어를 입력하세요.");
+                return;
+              }
+              try {
+                setStatus("검색 중...");
+                const breedRes = await $.ajax({
+                  url: `${BASE_URL}/breeds/search?q=${encodeURIComponent(
+                    keyword
+                  )}`,
+                  headers: { "x-api-key": apiKey },
+                });
+                if (!breedRes.length) {
+                  showMessage(t("msg_noresult"));
+                  setStatus(t("status_loaded")(0));
+                  return;
+                }
+                const breedIds = breedRes.map((b) => b.id).join(",");
+                const catRes = await $.ajax({
+                  url: `${BASE_URL}/images/search?limit=8&breed_ids=${breedIds}`,
+                  headers: { "x-api-key": apiKey },
+                });
+                renderCats(catRes);
+              } catch (e) {
+                showMessage("검색 실패");
+                setStatus(t("status_error"));
+              }
+            }
 
-        // (검색/품종 select는 지금 요구사항이 아니므로 그대로 둠)
+            // ---- 이벤트 ----
+            $("#reloadBtn").on("click", () => loadCats());
+            $("#tabAll").on("click", () => {
+              currentTab = "all";
+              loadCats();
+            });
+            $("#tabFav").on("click", () => {
+              currentTab = "fav";
+              renderCats(getFavs());
+            });
+            $("#langToggle").on("click", () => {
+              lang = lang === "ko" ? "en" : "ko";
+              renderCats(currentTab === "fav" ? getFavs() : lastLoaded);
+            });
+            $breedSelect.on("change", () => loadCats($breedSelect.val()));
+            $("#searchBtn").on("click", searchCats);
+            $("#resetSearchBtn").on("click", () => {
+              $searchInput.val("");
+              $breedSelect.val("");
+              loadCats();
+            });
 
-        // 초기화
-        $(document).ready(() => {
-          applyI18n();
-          loadCats();
-        });
-      })(jQuery);
-    </script>
+            // ---- 초기화 ----
+            $(document).ready(() => {
+              setStatus(t("status_ready"));
+              loadBreeds();
+              loadCats();
+            });
+          })(jQuery);
+        </script>
+      </body>
+    </html>
   </body>
 </html>
